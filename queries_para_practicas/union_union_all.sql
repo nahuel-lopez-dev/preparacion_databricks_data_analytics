@@ -1,3 +1,4 @@
+-- UNION ALL conserva todas las filas de ambos resultados. UNION elimina duplicados de la fila proyectada completa; no deduplica solo por ID_Venta.
 SELECT ID_Venta, Fecha_Venta, ID_Producto, Canal_Venta
 FROM catalogo.ventas.raw_ventas
 WHERE ID_Producto = 'P001';

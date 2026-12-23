@@ -1,3 +1,5 @@
+-- Unity Catalog: catálogo → esquema → tablas, vistas, volúmenes.
+-- Necesitas permisos para crear los objetos de tu laboratorio.
 -- Asegúrate de tener permisos para crear catálogos
 CREATE CATALOG IF NOT EXISTS catalogo;
 

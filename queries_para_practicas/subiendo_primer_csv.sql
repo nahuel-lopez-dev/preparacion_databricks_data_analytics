@@ -1,14 +1,17 @@
--- Asegúrate de que tu SQL Warehouse esté activo
--- y que estés en el catálogo y esquema correctos.
--- USE CATALOG mi_catalogo_demo;
--- USE SCHEMA ejercicio_modulo1;
+-- Ingesta inicial en Unity Catalog. Ejecuta crear_catalogo_esquema.sql primero.
+-- Crea el volumen gestionado y sube datos_curso/raw_ventas.csv desde Catalog Explorer.
+USE CATALOG catalogo;
+USE SCHEMA ventas;
 
--- Paso 1: Crea la tabla Delta de destino para nuestros datos de ventas RAW
--- La crearemos como una tabla gestionada por Unity Catalog
-CREATE TABLE IF NOT EXISTS ventas_raw (
-  ID_Venta INT,
+CREATE VOLUME IF NOT EXISTS ingesta_curso;
+
+-- La tabla Bronze conserva los identificadores como STRING: P001 es un producto,
+-- y algunas filas del CSV tienen todos los campos empaquetados en ID_Venta.
+-- La práctica medallon.sql recupera esas filas; no las descartamos aquí.
+CREATE TABLE IF NOT EXISTS raw_ventas (
+  ID_Venta STRING,
   Fecha_Venta DATE,
-  ID_Producto INT,
+  ID_Producto STRING,
   Nombre_Producto STRING,
   Categoria_Producto STRING,
   Cantidad INT,
@@ -16,18 +19,35 @@ CREATE TABLE IF NOT EXISTS ventas_raw (
   Total_Venta DECIMAL(10,2),
   Region STRING,
   Canal_Venta STRING
-);
+) USING DELTA;
 
--- Paso 2: Usa COPY INTO para cargar el CSV en la tabla Delta
--- Sustituye '/FileStore/tables/ventas_raw.csv' con la ruta real de tu archivo CSV
-COPY INTO ventas_raw
-FROM '/FileStore/tables/ventas_raw.csv' -- RUTA DE TU CSV EN DBFS
-FILEFORMAT = CSV
-FORMAT_OPTIONS (
-  'header' = 'true',           -- Indica que la primera fila es el encabezado
-  'inferSchema' = 'true',      -- Intenta inferir los tipos de datos (opcional, pero útil)
-  'mergeSchema' = 'true'       -- Permite que el esquema de la tabla evolucione si hay cambios (opcional)
+-- COPY INTO es idempotente por archivo si force=false, no por ID de venta.
+-- Mantener la carga inicial separada de las transformaciones de negocio.
+-- Si ya creaste una tabla con otro esquema en el vídeo, usa un entorno de laboratorio
+-- compatible; CREATE TABLE IF NOT EXISTS no cambia una tabla existente.
+COPY INTO catalogo.ventas.raw_ventas
+FROM (
+  SELECT ID_Venta,
+         TRY_CAST(Fecha_Venta AS DATE) AS Fecha_Venta,
+         ID_Producto, Nombre_Producto, Categoria_Producto,
+         TRY_CAST(Cantidad AS INT) AS Cantidad,
+         TRY_CAST(Precio_Unitario AS DECIMAL(10,2)) AS Precio_Unitario,
+         TRY_CAST(Total_Venta AS DECIMAL(10,2)) AS Total_Venta,
+         Region, Canal_Venta
+  FROM '/Volumes/catalogo/ventas/ingesta_curso/'
 )
-COPY_OPTIONS (
-  'force' = 'false'            -- Si es 'true', fuerza la recarga de todos los archivos
-);
+FILEFORMAT = CSV
+FILES = ('raw_ventas.csv')
+FORMAT_OPTIONS ('header' = 'true', 'inferSchema' = 'false', 'mode' = 'PERMISSIVE')
+COPY_OPTIONS ('force' = 'false');
+
+SELECT COUNT(*) AS filas_raw,
+       COUNT_IF(Fecha_Venta IS NULL) AS filas_a_revisar
+FROM catalogo.ventas.raw_ventas;
+
+-- Alternativa actual para inspeccionar archivos sin crear una tabla:
+-- SELECT * FROM read_files('/Volumes/catalogo/ventas/ingesta_curso/raw_ventas.csv',
+--                          format => 'csv', header => true);
+-- COPY INTO sigue siendo útil para cargas SQL sencillas. Para ingestas recurrentes
+-- a escala, considera Auto Loader con Lakeflow Spark Declarative Pipelines.
+-- https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/copy-into/

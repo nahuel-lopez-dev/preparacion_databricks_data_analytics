@@ -1,3 +1,4 @@
+-- DATEDIFF(endDate, startDate) devuelve días; TRY_TO_TIMESTAMP con formato devuelve NULL si la fecha es inválida.
 USE CATALOG catalogo;
 USE SCHEMA ventas;
 
@@ -7,107 +8,49 @@ CREATE TABLE IF NOT EXISTS shipping_logs (
   Fecha_Envio_Str STRING -- ¡Importante! Lo cargamos como STRING (texto)
 );
 
+-- Sube datos_curso/shoppin_logs.csv al volumen creado en la primera práctica.
 COPY INTO shipping_logs
-FROM '/Volumes/catalogo/filestore/tables/shoppin_logs.csv'
+FROM '/Volumes/catalogo/ventas/ingesta_curso/'
 FILEFORMAT = CSV
+FILES = ('shoppin_logs.csv')
 FORMAT_OPTIONS ('header' = 'true');
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 SELECT
   ID_Venta_Ref,
   Fecha_Envio_Str,
-  
+
   -- Paso 1: Convertir el STRING a un DATE real
-  TO_DATE(Fecha_Envio_Str, 'dd/MM/yyyy') AS Fecha_Envio_Limpia
+  CAST(TRY_TO_TIMESTAMP(Fecha_Envio_Str, 'dd/MM/yyyy') AS DATE) AS Fecha_Envio_Limpia
 FROM
   catalogo.ventas.shipping_logs;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-catalogo.ventas.raw_ventas  ----> ID_Venta (Para sacar fecha venta)
-catalogo.ventas.shipping_logs ----> ID_Venta_Ref
-
-
-
+-- catalogo.ventas.raw_ventas → ID_Venta (fecha de venta)
+-- catalogo.ventas.shipping_logs → ID_Venta_Ref
 
   SELECT
   v.ID_Venta,
   v.Fecha_Venta,
   s.Fecha_Envio_Str,
-  TO_DATE(s.Fecha_Envio_Str, 'dd/MM/yyyy') AS Fecha_Envio_Limpia,
-  
+  CAST(TRY_TO_TIMESTAMP(s.Fecha_Envio_Str, 'dd/MM/yyyy') AS DATE) AS Fecha_Envio_Limpia,
+
   -- Paso 2: Calcular la diferencia en días
   DATEDIFF(
-    TO_DATE(s.Fecha_Envio_Str, 'dd/MM/yyyy'), -- Fecha Fin
+    CAST(TRY_TO_TIMESTAMP(s.Fecha_Envio_Str, 'dd/MM/yyyy') AS DATE), -- Fecha Fin
     v.Fecha_Venta                             -- Fecha Inicio
   ) AS Dias_Para_Enviar
-  
+
 FROM
   catalogo.ventas.raw_ventas AS v
 JOIN
   catalogo.ventas.shipping_logs AS s
   ON v.ID_Venta = s.ID_Venta_Ref;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   -- Usamos una CTE (Common Table Expression) para limpiar el código
 WITH Ventas_Con_Envio AS (
   SELECT
     v.Fecha_Venta,
     DATEDIFF(
-      TO_DATE(s.Fecha_Envio_Str, 'dd/MM/yyyy'),
+      CAST(TRY_TO_TIMESTAMP(s.Fecha_Envio_Str, 'dd/MM/yyyy') AS DATE),
       v.Fecha_Venta
     ) AS Dias_Para_Enviar
   FROM

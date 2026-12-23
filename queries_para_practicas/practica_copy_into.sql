@@ -1,21 +1,23 @@
-USE CATALOG catalogo;   -- O tu catálogo
-USE SCHEMA ventas;      -- O tu esquema
+-- Práctica de COPY INTO: carga idempotente de la dimensión de productos.
+-- Ejecuta la preparación del catálogo y sube datos_curso/productos.csv al volumen.
+USE CATALOG catalogo;
+USE SCHEMA ventas;
+CREATE VOLUME IF NOT EXISTS ingesta_curso;
 
--- Creamos la tabla
 CREATE TABLE IF NOT EXISTS productos_dim (
     ID_Producto STRING,
     Nombre_Producto_Detallado STRING,
     Categoria_Producto STRING,
     Proveedor STRING
-);
+) USING DELTA;
 
--- Populamos la tabla
-COPY INTO catalogo.ventas.productos_dim   -- 1. Tabla Destino
-FROM '/Volumes/catalogo/filestore/tables/' -- 2. Ruta del Fichero Origen
+COPY INTO catalogo.ventas.productos_dim
+FROM '/Volumes/catalogo/ventas/ingesta_curso/'
 FILEFORMAT = CSV
-FORMAT_OPTIONS (
-    'header' = 'true',
-    'inferSchema' = 'false', -- Ya definimos el esquema, no necesitamos inferir
-    'delimiter' = ','
-)
+FILES = ('productos.csv')
+FORMAT_OPTIONS ('header' = 'true', 'inferSchema' = 'false', 'delimiter' = ',')
 COPY_OPTIONS ('force' = 'false');
+
+-- Se selecciona un archivo concreto para no ingerir otros CSV del volumen.
+SELECT COUNT(*) AS filas, COUNT(DISTINCT ID_Producto) AS productos
+FROM catalogo.ventas.productos_dim;

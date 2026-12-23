@@ -7,33 +7,14 @@ SELECT
   -- Paso 2: UPPER convierte todo a mayúsculas
   -- Podemos anidar funciones: Primero limpia (TRIM), luego convierte (UPPER)
   UPPER(TRIM(Region)) AS Region_Normalizada
-  
+
 FROM
   catalogo.ventas.raw_ventas
 
 WHERE Region IS NOT NULL
 LIMIT 5;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 --2. Necesitan crear un 'Código de Ticket' único combinando la región y el ID.
-
 
 SELECT
   ID_Venta,
@@ -50,10 +31,7 @@ FROM
 WHERE Region IS NOT NULL
 LIMIT 5;
 
-
-
-
---3. Quieren extraer la primera palabra del nombre del producto para identificar la 'Familia Genérica'.
+--3. Prefijo del producto (SUBSTRING) frente a primera palabra (SPLIT).
 
 SELECT
   Nombre_Producto,
@@ -66,27 +44,19 @@ FROM
 WHERE Region IS NOT NULL
 LIMIT 5;
 
-
-
-
-
-
-
-
 SELECT
   Nombre_Producto,
   -- 1. SPLIT crea un ARRAY (una lista) de palabras
   SPLIT(Nombre_Producto, ' ') AS Array_Palabras,
 
-  -- 2. Para acceder al primer elemento, usamos corchetes [ ]
+  -- 2. GET usa un índice base 0 y devuelve NULL fuera de rango.
   -- ¡OJO! Los Arrays en Databricks son base-0 (como Python)
-  SPLIT(Nombre_Producto, ' ')[0] AS Primera_Palabra,
+  GET(SPLIT(Nombre_Producto, ' '), 0) AS Primera_Palabra,
 
   -- Vamos a sacar la segunda palabra también por curiosidad
-  SPLIT(Nombre_Producto, ' ')[1] AS Segunda_Palabra
+  GET(SPLIT(Nombre_Producto, ' '), 1) AS Segunda_Palabra
 FROM
   catalogo.ventas.raw_ventas
 
 WHERE Region IS NOT NULL
 LIMIT 5;
-

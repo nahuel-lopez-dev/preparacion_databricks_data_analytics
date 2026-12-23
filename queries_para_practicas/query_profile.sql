@@ -1,4 +1,6 @@
-
+-- Ejecuta la consulta en un SQL warehouse y abre Query Profile desde Query History.
+-- Revisa operadores, filas y bytes leídos, shuffle y tiempos; el plan ejecutado refleja métricas reales.
+-- EXPLAIN describe un plan sin medir una ejecución. Spark UI se utiliza en compute clásico compatible.
 -- Consulta objetivo para analizar (¡Más compleja!)
 SELECT
   p.Categoria_Producto,

@@ -1,36 +1,8 @@
-
-
 -- Cebolla (Consulta anidada)
-SELECT ... FROM (
-  SELECT ... FROM (
-    SELECT ... ) 
-    )
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+-- SELECT ... FROM (
+--   SELECT ... FROM (
+--     SELECT ... )
+-- )
 
 --"Queremos encontrar las Regiones cuyas ventas totales son superiores al promedio de ventas de todas las regiones."
 
@@ -46,11 +18,6 @@ HAVING SUM(Total_Venta) > (
     ) -- Subconsulta anidada para el promedio
 );
 
-
-
-
-
-
 -- Paso 1: Definimos el resumen por región una sola vez
 WITH Resumen_Regional AS (
     SELECT
@@ -60,7 +27,7 @@ WITH Resumen_Regional AS (
     GROUP BY Region
 )
 
--- Paso 2: Usamos esa "tabla temporal" para comparar
+-- Paso 2: Reutilizamos la CTE (resultado lógico con alcance de una sentencia, no tabla materializada) para comparar
 SELECT *
 FROM Resumen_Regional
 WHERE Ventas_Totales > (SELECT AVG(Ventas_Totales) FROM Resumen_Regional);

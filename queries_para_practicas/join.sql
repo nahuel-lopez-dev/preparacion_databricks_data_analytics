@@ -1,6 +1,5 @@
-
-
-
+-- La dimensión debe tener una sola fila por ID_Producto para no multiplicar las ventas.
+-- INNER JOIN conserva coincidencias; LEFT JOIN conserva todas las filas de la izquierda.
 SELECT * FROM catalogo.ventas.raw_ventas LIMIT 10;
 
 
@@ -37,8 +36,8 @@ INNER JOIN
 
   SELECT
   v.ID_Venta,
-  v.ID_Producto,     -- El ID en la venta
-  p.ID_Producto,     -- El ID en la tabla de productos (para comparar)
+  v.ID_Producto AS Producto_Venta, -- El ID en la venta
+  p.ID_Producto AS Producto_Dimension, -- El ID en la dimensión
   p.Proveedor
 FROM
   catalogo.ventas.raw_ventas AS v

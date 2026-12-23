@@ -1,4 +1,3 @@
-
 -- ¿Qué categorías de venta tienen más movimiento (volumen) frente a cuáles dan más dinero?
 SELECT
   Categoria_Producto,
@@ -11,33 +10,8 @@ GROUP BY
 ORDER BY
   Valor_Total_Ventas DESC;
 
-
-
-
-
-
-
-
-  SELECT
-  Categoria_Producto,
-  COUNT(*) AS Numero_Transacciones,
-  SUM(Total_Venta) AS Valor_Total_Ventas
-FROM
-  catalogo.ventas.raw_ventas
-WHERE
-  Valor_Total_Ventas > 1000 -- ¡Esto daría ERROR!
-GROUP BY
-  Categoria_Producto
-ORDER BY
-  Valor_Total_Ventas DESC;
-
-
-
-
-
-
-
-
+-- Ejemplo incorrecto (no ejecutar): WHERE Valor_Total_Ventas > 1000
+-- WHERE filtra filas antes de agrupar; usa HAVING para el agregado.
 
   SELECT
   Categoria_Producto,
@@ -51,16 +25,9 @@ GROUP BY
 -- HAVING: Filtra los GRUPOS después de que SUM() y COUNT() se han ejecutado.
 -- Aquí, 'Valor_Total_Ventas' (la suma ya calculada) SÍ existe.
 HAVING
-  SUM(Total_Venta) > 2000 -- O también puedes usar HAVING Valor_Total_Ventas > 5000
+  SUM(Total_Venta) > 2000 -- O también puedes usar HAVING Valor_Total_Ventas > 2000
 ORDER BY
   Valor_Total_Ventas DESC;
-
-
-
-
-
-
-
 
   SELECT
   Categoria_Producto,

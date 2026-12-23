@@ -1,4 +1,5 @@
-
+-- COUNT(*) cuenta filas, no necesariamente transacciones únicas. AVG y SUM ignoran NULL.
+-- Usa Silver cuando necesites las 30 ventas limpias, pues Bronze incluye filas por recuperar.
 --¿Cuánto hemos vendido en total en cada región?
 
 
@@ -67,7 +68,3 @@ GROUP BY
 -- Podemos ordenar por volumen para ver qué sale más rápido del almacén
 ORDER BY
   Numero_Transacciones DESC;
-
-
-
-

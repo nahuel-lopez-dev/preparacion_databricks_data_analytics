@@ -1,42 +1,30 @@
+-- Unity Catalog: comentarios, tags y governed tags.
+-- SET TAG / UNSET TAG es la sintaxis actual (DBR 16.1+ y Databricks SQL).
+-- El ALTER TABLE ... SET TAGS del vídeo sigue disponible en runtimes compatibles.
+-- Para governed tags, además de APPLY TAG y permisos de uso, se requiere ASSIGN.
+-- Los tags son metadatos; una etiqueta por sí sola no concede ni deniega acceso.
+-- ABAC permite políticas basadas en governed tags definidos y autorizados.
 
+COMMENT ON TABLE catalogo.ventas.ventas_liquid IS 'Tabla de ventas optimizada con liquid clustering';
+COMMENT ON COLUMN catalogo.ventas.ventas_liquid.ID_Venta IS 'Identificador de la transacción';
+COMMENT ON COLUMN catalogo.ventas.ventas_liquid.Total_Venta IS 'Importe total de la transacción en euros';
 
-COMMENT ON TABLE catalogo.ventas.ventas_liquid IS 'Tabla maestra de ventas optimizada con Liquid Clustering';
+SET TAG ON TABLE catalogo.ventas.ventas_liquid `Clasificacion` = `Confidencial`;
+SET TAG ON TABLE catalogo.ventas.ventas_liquid `Departamento` = `Ventas`;
+SET TAG ON COLUMN catalogo.ventas.ventas_liquid.Total_Venta `KPI` = `True`;
+SET TAG ON COLUMN catalogo.ventas.ventas_liquid.Total_Venta `Clasificacion` = `Confidencial`;
 
-COMMENT ON COLUMN catalogo.ventas.ventas_liquid.ID_Venta IS 'Identificador único de la transacción';
-
-COMMENT ON COLUMN catalogo.ventas.ventas_liquid.Total_Venta IS 'Valor total de la transacción en EUROS, impuestos INCLUIDOS.';
-
-
-
-
-
-
-
-
-ALTER TABLE catalogo.ventas.ventas_liquid
-SET TAGS ('Clasificacion' = 'Confidencial', 'Departamento' = 'Ventas');
-
-ALTER TABLE catalogo.ventas.ventas_liquid
-ALTER COLUMN Total_Venta SET TAGS ('KPI' = 'True', 'Clasificacion' = 'Confidencial');
-
-
-
-
--- Para quitar etiquetas de la TABLA
-ALTER TABLE catalogo.ventas.ventas_liquid 
-UNSET TAGS ('Clasificacion', 'Departamento');
-
--- Para quitar etiquetas de una COLUMNA
-ALTER TABLE catalogo.ventas.ventas_liquid 
-ALTER COLUMN Total_Venta UNSET TAGS ('KPI', 'Confidencial');
-
-
-
-
-
-
+-- Consultamos antes de retirar las etiquetas: tabla y columna son objetos distintos.
 SELECT * FROM catalogo.information_schema.table_tags
+WHERE schema_name = 'ventas' AND table_name = 'ventas_liquid';
 
+SELECT * FROM catalogo.information_schema.column_tags
+WHERE schema_name = 'ventas' AND table_name = 'ventas_liquid';
 
-SELECT * FROM catalogo.information_schema.table_tags
-WHERE tag_value = 'Confidencial';
+UNSET TAG ON TABLE catalogo.ventas.ventas_liquid `Clasificacion`;
+UNSET TAG ON TABLE catalogo.ventas.ventas_liquid `Departamento`;
+UNSET TAG ON COLUMN catalogo.ventas.ventas_liquid.Total_Venta `KPI`;
+UNSET TAG ON COLUMN catalogo.ventas.ventas_liquid.Total_Venta `Clasificacion`;
+
+-- https://docs.databricks.com/aws/en/database-objects/tags
+-- https://docs.databricks.com/aws/en/admin/governed-tags/
